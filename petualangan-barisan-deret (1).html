@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petualangan Barisan dan Deret</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EAF4EC;--card:#fff;--ink:#10231F;--head:#0F3D3E;--acc:#F4B63F;--moss:#2E7D5B;--bad:#C0392B;--line:#C8DDD0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1F1D;--card:#14312E;--ink:#E8F3EC;--line:#2A4F49;--bad:#FF8A7A}}
+:root[data-theme="dark"]{--bg:#0B1F1D;--card:#14312E;--ink:#E8F3EC;--line:#2A4F49;--bad:#FF8A7A}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,"Trebuchet MS",system-ui,sans-serif}
+.top{background:var(--head);color:#fff;padding:18px 16px;text-align:center}
+.top h1{margin:0;font-size:1.5rem;font-weight:600}
+.top p{margin:4px 0 0;opacity:.85;font-size:.95rem}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin:12px 0}
+.c{text-align:center}
+h2{font-size:1.2rem;margin:0 0 10px;font-weight:600}
+.hud{display:flex;justify-content:space-between;gap:8px;background:var(--head);color:#fff;border-radius:12px;padding:8px 14px;font-size:.95rem}
+.btn{background:var(--acc);color:#10231F;border:0;border-radius:12px;padding:12px 22px;font:600 1rem Fredoka,system-ui,sans-serif;cursor:pointer;margin-top:10px}
+.btn:disabled{opacity:.5}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+input{font:inherit;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%;margin:8px 0}
+.opts{display:grid;gap:10px}
+.opt,.cell{font:inherit;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.opt.ok,.cell.ok{background:#2E7D5B;color:#fff;border-color:#2E7D5B}
+.opt.no,.cell.no{background:var(--bad);color:#fff;border-color:var(--bad)}
+.cell.sel{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.cell:disabled{cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g{color:var(--moss);font-weight:600;margin:12px 0 2px}.b{color:var(--bad);font-weight:600;margin:12px 0 2px}
+#tm{font-weight:600;margin-bottom:6px}
+.wrap{position:relative;width:240px;margin:14px auto}
+.ptr{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:1.6rem;color:var(--acc);z-index:2}
+.wheel{position:relative;width:240px;height:240px;border-radius:50%;border:6px solid var(--head);transition:transform 3.5s cubic-bezier(.15,.7,.1,1);background:conic-gradient(#2E7D5B 0 60deg,#F4B63F 0 120deg,#3C9BB0 0 180deg,#E07A5F 0 240deg,#7A9E3F 0 300deg,#8E6BBF 0 360deg)}
+.wheel span{position:absolute;left:50%;top:50%;font-size:1.8rem}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.rv{border-bottom:1px solid var(--line);padding:10px 0}
+.big{font-size:3rem;font-weight:600;line-height:1.1}
+.map{display:grid;gap:3px;margin:12px 0;background:var(--head);padding:4px;border-radius:12px}
+.tile{aspect-ratio:1;border:0;border-radius:6px;background:#6FB36F;font-size:clamp(1.1rem,5.5vw,2rem);padding:0;cursor:pointer;line-height:1}
+.tile.w{background:#3C9BB0}.tile.t{background:#3F8F55}.tile.gl{background:var(--acc)}
+.dp{display:grid;grid-template-columns:repeat(4,56px);gap:8px;justify-content:center;margin-top:8px}
+.dp button{font-size:1.3rem;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tip{background:var(--bg);border:2px dashed var(--acc);border-radius:12px;padding:10px;text-align:left}
+@media (prefers-reduced-motion:reduce){.wheel{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<div class="top"><h1>🗺️ Petualangan Barisan dan Deret</h1><p>Matematika · Fase F · Aritmetika dan Geometri</p></div>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const sh=a=>[...a].sort(()=>Math.random()-.5);
+let S;
+const tot=()=>S.sc.reduce((a,b)=>a+b,0);
+const hud=l=>`<div class="hud"><span>🧭 ${S.name}</span><span>Level ${l} dari 3</span><span>⭐ ${tot()} · 🪙 ${S.coin}</span></div>`;
+
+const P=[["2, 4, 6, 8, …","Aritmetika, b = 2"],["3, 6, 12, 24, …","Geometri, r = 2"],["20, 15, 10, 5, …","Aritmetika, b = −5"],["81, 27, 9, 3, …","Geometri, r = 1/3"],["5, 8, 11, 14, …","Aritmetika, b = 3"],["2, 6, 18, 54, …","Geometri, r = 3"]];
+
+const Q2=[
+{q:"Suku ke-10 barisan aritmetika 3, 7, 11, … adalah …",o:["35","39","43","41"],a:1,e:"a = 3, b = 4. Un = a + (n − 1)b, jadi U10 = 3 + 9 × 4 = 39."},
+{q:"Suku ke-8 barisan aritmetika 5, 9, 13, … adalah …",o:["29","33","37","31"],a:1,e:"a = 5, b = 4. U8 = 5 + 7 × 4 = 33."},
+{q:"Pada barisan aritmetika, U3 = 11 dan U7 = 23. Beda barisan tersebut adalah …",o:["2","3","4","5"],a:1,e:"U7 − U3 = 4b, sehingga 23 − 11 = 12 = 4b dan b = 3."},
+{q:"Suku ke-5 barisan geometri 2, 6, 18, … adalah …",o:["54","162","486","108"],a:1,e:"a = 2, r = 3. Un = a·r^(n−1), jadi U5 = 2 × 3⁴ = 2 × 81 = 162."},
+{q:"Suku ke-6 barisan geometri 64, 32, 16, … adalah …",o:["1","2","4","8"],a:1,e:"r = 1/2. U6 = 64 × (1/2)⁵ = 64/32 = 2."},
+{q:"Barisan aritmetika dengan a = 4 dan b = 3. Bilangan 40 merupakan suku ke- …",o:["12","13","14","15"],a:1,e:"4 + (n − 1) × 3 = 40, maka (n − 1) × 3 = 36, n − 1 = 12, n = 13."},
+{q:"Suku yang hilang pada barisan aritmetika 7, 12, …, 22 adalah …",o:["16","17","18","19"],a:1,e:"Beda = 12 − 7 = 5, sehingga suku berikutnya 12 + 5 = 17 (dan 17 + 5 = 22)."},
+{q:"Tiga suku positif 3, …, 48 membentuk barisan geometri. Suku tengahnya adalah …",o:["9","12","24","18"],a:1,e:"Suku tengah² = 3 × 48 = 144, sehingga suku tengah = 12 (rasio 4: 3, 12, 48)."},
+{q:"Rumus suku ke-n barisan geometri adalah …",o:["a + (n − 1)b","a · r^(n−1)","n/2 (a + Un)","a(rⁿ − 1)/(r − 1)"],a:1,e:"Un = a·r^(n−1) adalah suku ke-n geometri. Rumus pertama untuk suku aritmetika, dua lainnya untuk jumlah n suku (deret)."},
+{q:"Suku ke-7 barisan geometri 1, 3, 9, … adalah …",o:["243","729","2.187","81"],a:1,e:"a = 1, r = 3. U7 = 1 × 3⁶ = 729."}
+];
+
+const Q3=[
+{q:"Jumlah 10 suku pertama deret 2 + 4 + 6 + … adalah …",o:["100","110","120","90"],a:1,e:"Aritmetika a = 2, b = 2. Sn = n/2 (2a + (n − 1)b), jadi S10 = 5 × (4 + 18) = 110."},
+{q:"Jumlah 5 suku pertama deret geometri 3 + 6 + 12 + … adalah …",o:["93","96","48","90"],a:0,e:"a = 3, r = 2. Sn = a(rⁿ − 1)/(r − 1), jadi S5 = 3 × (32 − 1)/1 = 93."},
+{q:"Deret aritmetika dengan a = 5 dan b = 3. Jumlah 8 suku pertamanya adalah …",o:["124","116","128","136"],a:0,e:"S8 = 8/2 × (2 × 5 + 7 × 3) = 4 × 31 = 124."},
+{q:"Jumlah 7 suku pertama deret 1 + 2 + 4 + … adalah …",o:["128","127","63","255"],a:1,e:"a = 1, r = 2. S7 = (2⁷ − 1)/(2 − 1) = 127."},
+{q:"Sinta menabung Rp5.000 pada hari pertama. Setiap hari berikutnya tabungannya naik Rp2.000. Total tabungan selama 10 hari adalah …",o:["Rp120.000","Rp140.000","Rp150.000","Rp100.000"],a:1,e:"Aritmetika a = 5.000, b = 2.000. S10 = 5 × (10.000 + 18.000) = 5 × 28.000 = Rp140.000."},
+{q:"Jumlah 6 suku pertama deret geometri 4 + 8 + 16 + … adalah …",o:["256","252","128","248"],a:1,e:"a = 4, r = 2. S6 = 4 × (64 − 1)/1 = 252."}
+];
+
+function intro(){
+ S={name:"Petualang",sc:[0,0,0],log:[],coin:0};
+ app.innerHTML=`<div class="card"><h2>Misi: Temukan Harta Karun Angka</h2>
+ <p>Kamu menemukan peta tua di tengah hutan. Menuju harta karun, kamu harus membuka tiga gerbang yang dijaga pola bilangan.</p>
+ <p>🧒 <b>Jelajahi hutan dari Start sampai Finish</b>: gerakkan petualang melewati tiga gerbang terkunci, kumpulkan koin 🪙, dan baca gulungan 📜 berisi petunjuk rumus.</p><p>🌿 <b>Level 1</b> – Kenali pola barisan<br>🦜 <b>Level 2</b> – Kuis cepat suku ke-n<br>🎡 <b>Level 3</b> – Roda tantangan deret</p>
+ <p>Tujuan: menentukan pola dan suku ke-n, serta menghitung jumlah n suku pertama pada barisan dan deret aritmetika dan geometri. Skor penuh 100.</p>
+ <label for="nm">Nama petualang</label><input id="nm" maxlength="20" placeholder="Tulis namamu">
+ <button class="btn" id="go">Mulai petualangan</button></div>`;
+ $('#go').onclick=()=>{S.name=$('#nm').value.trim()||"Petualang";S.map=gen();S.pr=13;S.pc=1;S.cl=[0,0,0];S.msg='Mulai dari Start ⛺ dan cari jalan ke Finish 🏆.';S.tip='';S.pend=0;S.fin=0;world()};
+}
+
+const COINS=12,TIPS=["Beda = Un − U(n−1) untuk aritmetika. Rasio = Un ÷ U(n−1) untuk geometri.","Suku ke-n: aritmetika Un = a + (n − 1)b, geometri Un = a·r^(n−1).","Jumlah n suku pertama: aritmetika Sn = n/2 (2a + (n − 1)b), geometri Sn = a(rⁿ − 1)/(r − 1)."];
+const SP=[[13,6,-1,0],[13,7,-1,0],[11,8,0,1],[10,6,-1,0],[8,3,0,-1],[6,5,-1,0],[6,10,1,0],[6,11,-1,0],[9,13,1,0],[9,16,-1,0],[6,17,0,-1],[3,17,0,1]];
+let kh=null;
+function gen(){
+ const H=15,W=21,g=Array.from({length:H},()=>Array(W).fill(0));
+ [[13,1,13,8],[13,8,10,8],[10,8,10,3],[10,3,6,3],[6,3,6,12],[6,12,9,12],[9,12,9,17],[9,17,1,17],[1,17,1,19]].forEach(([a,b,c,d])=>{for(let r=Math.min(a,c);r<=Math.max(a,c);r++)for(let k=Math.min(b,d);k<=Math.max(b,d);k++)g[r][k]='o'});
+ SP.forEach(([r,c,dr,dc])=>{g[r+dr][c+dc]='o';g[r+2*dr][c+2*dc]='C'});
+ [[13,1,'P'],[13,5,'a'],[10,5,'1'],[8,3,'b'],[6,8,'2'],[9,13,'c'],[9,15,'3'],[1,19,'F']].forEach(([r,c,v])=>g[r][c]=v);
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(!g[r][c]){const x=Math.random();g[r][c]=x<.74?'T':x<.88?'W':x<.93?'f':'o'}
+ return g;
+}
+
+function world(){
+ const M=S.map,H=M.length,W=M[0].length,cl=S.cl;
+ const em={T:'🌳',W:'🌊',C:'🪙',a:'📜',b:'📜',c:'📜',f:'🌼',P:'⛺',F:'🏆'};
+ const move=(dr,dc)=>{
+  if(S.pend||S.fin)return;
+  const r=S.pr+dr,c=S.pc+dc;
+  if(r<0||c<0||r>=H||c>=W)return;
+  const v=M[r][c];
+  if(v=='T'||v=='W'){S.msg=v=='T'?'Pohon menghalangi jalan. Cari jalan lain.':'Sungai terlalu dalam. Cari jalan lain.';return draw()}
+  S.pr=r;S.pc=c;S.msg='Terus melangkah menuju Finish…';
+  if(v=='C'){S.coin++;M[r][c]='o';S.msg='Kamu mendapat 1 koin! 🪙'}
+  if('abc'.includes(v)){S.tip=TIPS['abc'.indexOf(v)];M[r][c]='o';S.msg='Kamu menemukan gulungan petunjuk!'}
+  if('123'.includes(v)&&!cl[v-1]){S.pend=+v;cl[v-1]=1;S.msg='Gerbang '+v+' terkunci! Pecahkan tantangannya untuk membukanya.'}
+  if(v=='F'){if(cl.every(x=>x)){S.fin=1;S.msg='Kamu tiba di Finish dan menemukan peti harta!'}else S.msg='Peti terkunci. Lewati ketiga gerbang dulu.'}
+  draw();
+ };
+ const draw=()=>{
+  const t=Math.max(0,Math.min(S.pr-3,H-7)),l=Math.max(0,Math.min(S.pc-4,W-9));
+  const lvl=S.pend||Math.min(3,cl.filter(x=>x).length+1);
+  let h='';
+  for(let r=t;r<t+7;r++)for(let c=l;c<l+9;c++){const v=M[r][c];
+   h+=`<button class="tile${v=='W'?' w':''}${v=='T'?' t':''}${'123F'.includes(v)?' gl':''}" data-r="${r}" data-c="${c}" aria-label="petak">${r==S.pr&&c==S.pc?'🧒':('123'.includes(v)?(cl[v-1]?'🚪':'🚧'):(em[v]||''))}</button>`}
+  app.innerHTML=hud(lvl)+`<div class="card c"><h2>Jelajah Hutan</h2><p>⛺ Start → ${cl.map((x,i)=>(x?'✅':'🚧')+' Gerbang '+(i+1)).join(' → ')} → 🏆 Finish</p>
+  <div class="map" style="grid-template-columns:repeat(9,1fr)">${h}</div>
+  <p>${S.msg}</p>${S.tip?`<p class="tip">📜 ${S.tip}</p>`:''}
+  ${S.pend||S.fin?`<button class="btn" id="en">${S.fin?'Buka peti harta':'Hadapi tantangan Gerbang '+S.pend}</button>`:`<div class="dp"><button data-d="-1,0" aria-label="atas">▲</button><button data-d="0,-1" aria-label="kiri">◀</button><button data-d="0,1" aria-label="kanan">▶</button><button data-d="1,0" aria-label="bawah">▼</button></div><p>Ketuk petak di sebelah petualang, pakai tombol panah, atau tombol panah dan WASD di keyboard.</p>`}</div>`;
+  document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{const dr=+b.dataset.r-S.pr,dc=+b.dataset.c-S.pc;if(Math.abs(dr)+Math.abs(dc)==1)move(dr,dc)});
+  document.querySelectorAll('.dp button').forEach(b=>b.onclick=()=>{const d=b.dataset.d.split(',');move(+d[0],+d[1])});
+  if(S.pend||S.fin)$('#en').onclick=()=>{document.removeEventListener('keydown',kh);kh=null;if(S.fin)return end();const g=S.pend;S.pend=0;[l1,l2,l3][g-1]()};
+ };
+ if(kh)document.removeEventListener('keydown',kh);
+ kh=e=>{const m={ArrowUp:[-1,0],w:[-1,0],ArrowDown:[1,0],s:[1,0],ArrowLeft:[0,-1],a:[0,-1],ArrowRight:[0,1],d:[0,1]}[e.key];if(m){e.preventDefault();move(m[0],m[1])}};
+ document.addEventListener('keydown',kh);
+ draw();
+}
+
+function l1(){
+ const L=sh(P.map((p,i)=>({t:p[0],i}))),R=sh(P.map((p,i)=>({t:p[1],i})));
+ let sel=null,done=0,wr=0;
+ app.innerHTML=hud(1)+`<div class="card"><h2>Level 1: Kenali Pola Barisan</h2><p>Ketuk sebuah barisan, lalu ketuk jenis dan beda atau rasio yang cocok. Salah memasangkan mengurangi 1 poin.</p>
+ <div class="grid2"><div class="opts" id="lf">${L.map(x=>`<button class="cell" data-i="${x.i}">${x.t}</button>`).join('')}</div>
+ <div class="opts" id="rt">${R.map(x=>`<button class="cell" data-i="${x.i}">${x.t}</button>`).join('')}</div></div><div id="fb"></div></div>`;
+ document.querySelectorAll('#lf .cell').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#lf .cell').forEach(c=>c.classList.remove('sel'));b.classList.add('sel');sel=b});
+ document.querySelectorAll('#rt .cell').forEach(b=>b.onclick=()=>{
+  if(!sel)return;
+  if(sel.dataset.i===b.dataset.i){
+   [sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('ok');x.disabled=1});sel=null;done++;
+   if(done==6){S.sc[0]=Math.max(0,30-wr);
+    $('#fb').innerHTML=`<p class="g">Gerbang 1 terbuka! 🎉 Poin level ini: ${S.sc[0]} dari 30.</p><p>Ingat: barisan aritmetika punya <b>beda</b> tetap (selisih), barisan geometri punya <b>rasio</b> tetap (hasil bagi).</p><button class="btn" id="nx">Lanjut menjelajah</button>`;
+    $('#nx').onclick=()=>world()}
+  }else{wr++;b.classList.add('no');sel.classList.add('no');const s=sel;sel=null;
+   setTimeout(()=>{b.classList.remove('no');s.classList.remove('no','sel')},600)}
+ });
+}
+
+function ask(it,head,secs,cb){
+ const opts=sh(it.o.map((t,i)=>({t,c:i==it.a})));
+ let done=0,tm,left=secs;
+ app.innerHTML=head+`<div class="card"><div id="tm"></div><h2>${it.q}</h2><div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.t}</button>`).join('')}</div><div id="fb"></div></div>`;
+ const fin=i=>{
+  if(done)return;done=1;clearInterval(tm);
+  const ok=i>=0&&opts[i].c;
+  document.querySelectorAll('.opt').forEach((b,k)=>{b.disabled=1;if(opts[k].c)b.classList.add('ok');else if(k==i)b.classList.add('no')});
+  $('#fb').innerHTML=`<p class="${ok?'g':'b'}">${ok?'Benar! 🎉':(i<0?'Waktu habis ⏰':'Belum tepat 🌿')}</p><p>${it.e}</p><button class="btn" id="nx">Lanjut</button>`;
+  S.log.push({q:it.q,ok,e:it.e,ans:opts.find(o=>o.c).t});
+  $('#nx').onclick=()=>cb(ok);
+ };
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>fin(+b.dataset.i));
+ if(secs){const u=()=>$('#tm').textContent='⏱ '+left+' detik';u();
+  tm=setInterval(()=>{left--;u();if(left<=0)fin(-1)},1000)}
+}
+
+function l2(){
+ const Q=sh(Q2);let n=0;
+ const next=()=>{
+  if(n>=Q.length)return world();
+  ask(Q[n],hud(2)+`<p class="c">Soal ${n+1} dari ${Q.length}</p>`,30,ok=>{if(ok)S.sc[1]+=5;n++;next()});
+ };
+ next();
+}
+
+function l3(){
+ const used=[];let n=0;
+ const icons=["🌴","🦜","🐒","🗝️","🧭","💎"];
+ const spin=()=>{
+  if(n>=4)return world();
+  app.innerHTML=hud(3)+`<div class="card c"><h2>Level 3: Roda Tantangan Deret</h2><p>Putar roda untuk mendapat soal ${n+1} dari 4.</p>
+  <div class="wrap"><div class="ptr">▼</div><div class="wheel" id="wh">${icons.map((x,k)=>`<span style="transform:translate(-50%,-50%) rotate(${k*60+30}deg) translateY(-82px)">${x}</span>`).join('')}</div></div>
+  <button class="btn" id="sp">Putar roda</button></div>`;
+  $('#sp').onclick=()=>{
+   $('#sp').disabled=1;
+   const av=Q3.map((_,i)=>i).filter(i=>!used.includes(i)),k=av[Math.floor(Math.random()*av.length)];
+   used.push(k);
+   const t=(360-(k+.5)*60)%360;
+   $('#wh').style.transform=`rotate(${1440+t}deg)`;
+   setTimeout(()=>ask(Q3[k],hud(3)+`<p class="c">Soal roda ${n+1} dari 4</p>`,0,ok=>{if(ok)S.sc[2]+=5;n++;spin()}),3800);
+  };
+ };
+ spin();
+}
+
+function end(){
+ const t=tot();
+ let lb=[];try{lb=JSON.parse(localStorage.getItem('lbBarisanDeret')||'[]')}catch(e){}
+ if(!S.saved){S.saved=1;lb.push({n:S.name,s:t});lb.sort((a,b)=>b.s-a.s);lb=lb.slice(0,5);
+ try{localStorage.setItem('lbBarisanDeret',JSON.stringify(lb))}catch(e){}}
+ const ttl=t>=90?"Penakluk Harta Karun 👑":t>=70?"Petualang Hebat 🏅":t>=50?"Penjelajah Hutan 🧭":"Petualang Pemula 🌱";
+ const msg=t>=70?"Targetmu tercapai (skor 70 atau lebih). Hebat!":"Skor 70 adalah target. Pelajari pembahasan lalu coba lagi!";
+ app.innerHTML=hud(3)+`<div class="card c"><p>Harta karun ditemukan!</p><div class="big">${t}</div><p>dari 100</p><h2>${ttl}</h2><p>${msg}</p>
+ <p>Level 1: ${S.sc[0]}/30 · Level 2: ${S.sc[1]}/50 · Level 3: ${S.sc[2]}/20</p><p>🪙 Koin terkumpul: ${S.coin} dari ${COINS}</p>
+ <button class="btn" id="rv">Lihat pembahasan</button> <button class="btn alt" id="ag">Main lagi</button></div>
+ <div class="card"><h2>Papan peringkat (di perangkat ini)</h2><table>${lb.map((x,i)=>`<tr><td>${i+1}</td><td>${x.n}</td><td>${x.s}</td></tr>`).join('')}</table></div>`;
+ $('#rv').onclick=review;$('#ag').onclick=intro;
+}
+
+function review(){
+ app.innerHTML=`<div class="card"><h2>Pembahasan</h2>${S.log.map((x,i)=>`<div class="rv"><b>${i+1}. ${x.ok?'✅':'❌'} ${x.q}</b><br>Jawaban: ${x.ans}<br>${x.e}</div>`).join('')}
+ <button class="btn" id="bk">Kembali ke skor</button> <button class="btn alt" id="ag">Main lagi</button></div>`;
+ $('#bk').onclick=end;$('#ag').onclick=intro;
+}
+intro();
+</script>
+</body>
+</html>
